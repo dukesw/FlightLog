@@ -102,7 +102,7 @@ else
             var accountId = user.FindFirst("https://flightlog.co.nz/claims/account_id").Value;
 
             var client = ClientFactory.CreateClient("FlightLogAPI");
-            var weekStartDate = DateTime.Now.AddDays(-70); // 10 weeks
+            var weekStartDate = DateTime.Now.AddDays(-84); // 12 weeks
             var weekEndDate = DateTime.Now; //.AddDays(-DateTime.Now.Day).AddMonths(1).AddSeconds(-1);
 
             //recentFlightsGroupedByModel = await client.GetFromJsonAsync<List<FlightsGroupedByModelAndTimeDto>>($"/api/{accountId}/flights/group/monthandmodel/from/{startDate.ToString("yyyy-MM-dd")}/to/{endDate.ToString("yyyy-MM-dd")}");
@@ -132,7 +132,7 @@ else
 
 
             // Month...
-            var monthStartDate = DateTime.Now.Date.AddDays(-(DateTime.Now.Day - 1)).AddMonths(-11);
+            var monthStartDate = DateTime.Now.Date.AddDays(-(DateTime.Now.Day - 1)).AddMonths(-12);
             var monthEndDate = DateTime.Now; //.AddDays(-DateTime.Now.Day).AddMonths(1).AddSeconds(-1);
             recentFlightsGroupedByMonth = await client.GetFromJsonAsync<List<FlightsGroupedByTimeDto>>($"/api/{accountId}/flights/group/month/from/{monthStartDate.ToString("yyyy-MM-dd")}/to/{monthEndDate.ToString("yyyy-MM-dd")}");
 

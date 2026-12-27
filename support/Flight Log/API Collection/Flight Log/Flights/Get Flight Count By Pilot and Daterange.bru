@@ -1,0 +1,11 @@
+meta {
+  name: Get Flight Count By Pilot and Daterange
+  type: http
+  seq: 13
+}
+
+get {
+  url: https://localhost:5002/api/1/flights/pilot/2/from/2026-06-04/to/2026-06-26/count
+  body: none
+  auth: inherit
+}

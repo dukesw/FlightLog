@@ -164,6 +164,41 @@ namespace DukeSoftware.FlightLog.ApplicationCore.Services
             var result = await _flightRepository.GetCountBySpecAsync(spec);
             return result;
         }
+        // Implement these... 
+        public async Task<IList<FlightDto>> GetFlightsByModelAndPilotPagedAsync(int accountId, int modelId, int pilotId, int skip, int take)
+        {
+            var spec = new GetFlightsByAccountAndModelAndPilotPaged(accountId, modelId, pilotId, skip, take);
+            var result = await _flightRepository.GetBySpecAsync(spec);
+            return _mapper.Map<IList<Flight>, IList<FlightDto>>(result);
+        }
+        public async Task<int> GetFlightCountByModelAndPilotAsync(int accountId, int modelId, int pilotId)
+        {
+            var spec = new GetFlightsByAccountAndModelAndPilot(accountId, modelId, pilotId);
+            var result = await _flightRepository.GetCountBySpecAsync(spec);
+            return result;
+        }
+
+        public async Task<IList<FlightDto>> GetFlightsByPilotAsync(int accountId, int pilotId)
+        {
+            var spec = new GetFlightsByAccountAndPilot(accountId, pilotId);
+            var result = await _flightRepository.GetBySpecAsync(spec);
+            return _mapper.Map<IList<Flight>, IList<FlightDto>>(result);
+        }
+
+        public async Task<IList<FlightDto>> GetFlightsByPilotPagedAsync(int accountId, int pilotId, int skip, int take)
+        {
+            var spec = new GetFlightsByAccountAndPilotPaged(accountId, pilotId, skip, take);
+            var result = await _flightRepository.GetBySpecAsync(spec);
+            return _mapper.Map<IList<Flight>, IList<FlightDto>>(result);
+        }
+
+        public async Task<int> GetFlightCountByPilotAsync(int accountId, int pilotId)
+        {
+            var spec = new GetFlightsByAccountAndPilot(accountId, pilotId);
+            var result = await _flightRepository.GetCountBySpecAsync(spec);
+            return result;
+        }
+
 
         public async Task<IList<FlightsGroupedByTimeDto>> GetGroupedFlightsByWeekForDateRange(int accountId, DateTime fromDate, DateTime toDate)
         {
@@ -245,6 +280,46 @@ namespace DukeSoftware.FlightLog.ApplicationCore.Services
             return result;
         }
 
+        public async Task<IList<FlightDto>> GetFlightsByDateRangeAndPilotAsync(int accountId, DateTime fromDate, DateTime toDate, int pilotId)
+        {
+            var spec = new GetFlightsByAccountAndDateRangeAndPilot(accountId, fromDate.Date, toDate.Date.AddDays(1).AddSeconds(-1), pilotId);
+            var result = await _flightRepository.GetBySpecAsync(spec);
+            return _mapper.Map<IList<Flight>, IList<FlightDto>>(result);
+        }
+
+        public async Task<IList<FlightDto>> GetFlightsByDateRangeAndPilotPagedAsync(int accountId, DateTime fromDate, DateTime toDate, int pilotId, int skip, int take)
+        {
+            var spec = new GetFlightsByAccountAndDateRangeAndPilotPaged(accountId, fromDate.Date, toDate.Date.AddDays(1).AddSeconds(-1), pilotId, skip, take);
+            var result = await _flightRepository.GetBySpecAsync(spec);
+            return _mapper.Map<IList<Flight>, IList<FlightDto>>(result);
+        }
+        public async Task<int> GetFlightCountByDateRangeAndPilotAsync(int accountId, DateTime fromDate, DateTime toDate, int pilotId)
+        {
+            var spec = new GetFlightsByAccountAndDateRangeAndPilot(accountId, fromDate.Date, toDate.Date.AddDays(1).AddSeconds(-1), pilotId);
+            var result = await _flightRepository.GetCountBySpecAsync(spec);
+            return result;
+        }
+
+        public async Task<IList<FlightDto>> GetFlightsByDateRangeAndModelAndPilotAsync(int accountId, DateTime fromDate, DateTime toDate, int modelId, int pilotId)
+        {
+            var spec = new GetFlightsByAccountAndDateRangeAndModelAndPilot(accountId, fromDate.Date, toDate.Date.AddDays(1).AddSeconds(-1), modelId, pilotId);
+            var result = await _flightRepository.GetBySpecAsync(spec);
+            return _mapper.Map<IList<Flight>, IList<FlightDto>>(result);
+        }
+        public async Task<IList<FlightDto>> GetFlightsByDateRangeAndModelAndPilotPagedAsync(int accountId, DateTime fromDate, DateTime toDate, int modelId, int pilotId, int skip, int take)
+        {
+            var spec = new GetFlightsByAccountAndDateRangeAndModelAndPilotPaged(accountId, fromDate.Date, toDate.Date.AddDays(1).AddSeconds(-1), modelId, pilotId, skip, take);
+            var result = await _flightRepository.GetBySpecAsync(spec);
+            return _mapper.Map<IList<Flight>, IList<FlightDto>>(result);
+        }
+        public async Task<int> GetFlightCountByDateRangeAndModelAndPilotAsync(int accountId, DateTime fromDate, DateTime toDate, int modelId, int pilotId)
+        {
+            var spec = new GetFlightsByAccountAndDateRangeAndModelAndPilot(accountId, fromDate.Date, toDate.Date.AddDays(1).AddSeconds(-1), modelId, pilotId);
+            var result = await _flightRepository.GetCountBySpecAsync(spec);
+            return result;
+        }
+
+
         public async Task<FlightDto> UpdateFlightAsync(int accountId, FlightDto flight)
         {
             // TODO get the current flight, check the model. 
@@ -275,6 +350,7 @@ namespace DukeSoftware.FlightLog.ApplicationCore.Services
             }
 
             var result = await _flightRepository.UpdateAsync(flightEntity);
+            await UpdateFlightCountForModel(accountId, flightEntity.ModelId); // Helps when the count got lost... 
             if (result != null)
             {
                 _logger.LogInformation($"Updated model, Id = {flightEntity.Id}");
@@ -283,6 +359,8 @@ namespace DukeSoftware.FlightLog.ApplicationCore.Services
             {
                 _logger.LogWarning($"Could not update model, Id = {flightEntity.Id}");
             }
+            await UpdateFlightCountForModel(accountId, flightEntity.ModelId); // Helps when the count got lost... 
+
             return await GetFlightByIdAsync(accountId, result.Id);
         }
 

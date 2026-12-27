@@ -20,6 +20,7 @@ else
 
             <MudBlazor.TemplateColumn Context="model">
                 <CellTemplate>
+                    <MudLink Href="@($"/model-details/{model.Item.Id}")">Detail</MudLink>
                     <MudLink Href="@($"/edit-model/{model.Item.Id}")">Edit</MudLink>
                 </CellTemplate>
             </MudBlazor.TemplateColumn>

@@ -17,16 +17,24 @@ else
     <MudGrid Spacing="6" Class="pt-8">
         <MudForm @ref="form" Class="mud-width-full px-4">
             <MudItem xs="12" sm="6">
-                <MudDatePicker @bind-Date="flightSearch.FromDate" Label="From Date" Variant="Variant.Outlined" ShowToolbar=false OpenTo="OpenTo.Date" DateFormat="d-MMM-yyyy" />
+                <MudDatePicker @bind-Date="flightSearch.FromDate" Label="From Date" Variant="Variant.Outlined" ShowToolbar=false OpenTo="OpenTo.Date" DateFormat="d-MMM-yyyy" Clearable=true />
             </MudItem>
             <MudItem xs="12" sm="6">
-                <MudDatePicker @bind-Date="flightSearch.ToDate" Label="To Date" Variant="Variant.Outlined" ShowToolbar=false OpenTo="OpenTo.Date" DateFormat="d-MMM-yyyy" />
+                <MudDatePicker @bind-Date="flightSearch.ToDate" Label="To Date" Variant="Variant.Outlined" ShowToolbar=false OpenTo="OpenTo.Date" DateFormat="d-MMM-yyyy" Clearable=true />
             </MudItem>
             <MudItem xs="12" sm="6">
                 <MudSelect @bind-Value="flightSearch.Model" Label="Model" Variant="Variant.Outlined" Clearable=true>
                     @foreach (var model in models)
                     {
                         <MudSelectItem Value="model">@model.Name</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect @bind-Value="flightSearch.Pilot" Label="Pilot" Variant="Variant.Outlined" Clearable=true>
+                    @foreach (var pilot in pilots)
+                    {
+                        <MudSelectItem Value="pilot">@pilot.Name</MudSelectItem>
                     }
                 </MudSelect>
             </MudItem>
@@ -66,6 +74,8 @@ else
     private bool isValid = false;
 
     private IList<FlightModelDto> models = new List<FlightModelDto>();
+    private IList<FlightPilotDto> pilots = new List<FlightPilotDto>();
+
     private String accountId = "0";
 
     private FlightSearchDto flightSearch = new FlightSearchDto();
@@ -85,7 +95,9 @@ else
     [SupplyParameterFromQuery(Name = "modelId")]
     public int? searchModelId { get; set; }
 
-
+    [Parameter]
+    [SupplyParameterFromQuery(Name = "pilotId")]
+    public int? searchPilotId { get; set; }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -119,6 +131,8 @@ else
 
             var client = ClientFactory.CreateClient("FlightLogAPI");
             models = await client.GetFromJsonAsync<List<FlightModelDto>>($"/api/{accountId}/models");
+            pilots = await client.GetFromJsonAsync<List<FlightPilotDto>>($"/api/{accountId}/pilots");
+
 
             // // if (searchModelId.HasValue)
             // // {
@@ -223,39 +237,73 @@ else
             //StateHelper.SearchState = flightSearch; // Added
 
             // Try and use a switch statement for the search.... 
-            switch((model: flightSearch.Model, fromDate: flightSearch.FromDate, toDate: flightSearch.ToDate))
+            switch((model: flightSearch.Model, fromDate: flightSearch.FromDate, toDate: flightSearch.ToDate, pilot: flightSearch.Pilot))
             {
-                case (model: null, fromDate: null, toDate: null):
+                case (model: null, fromDate: null, toDate: null, pilot: null):
                     results = await GetFlights(state.Page * state.PageSize, state.PageSize);
                     resultCount = await GetFlightCount();
                     break; 
-                case (model: not null, fromDate: null, toDate: null):
+                case (model: not null, fromDate: null, toDate: null, pilot: null):
                     results = await GetFlightsByModel(flightSearch.Model.Id, state.Page * state.PageSize, state.PageSize);
                     resultCount = await GetFlightCountByModel(flightSearch.Model.Id);
                     break;
-                case (model: null, fromDate: not null, toDate: null):
+                case (model: null, fromDate: not null, toDate: null, pilot: null):
                     results = await GetFlightsFromDate(flightSearch.FromDate.Value, state.Page * state.PageSize, state.PageSize);
                     resultCount = await GetFlightCountFromDate(flightSearch.FromDate.Value);
                     break;
-                case (model: not null, fromDate: not null, toDate: null):
+                case (model: not null, fromDate: not null, toDate: null, pilot: null):
                     results = await GetFlightsByModelFromDate(flightSearch.Model.Id, flightSearch.FromDate.Value, state.Page * state.PageSize, state.PageSize);
                     resultCount = await GetFlightCountByModelFromDate(flightSearch.Model.Id, flightSearch.FromDate.Value);
                     break;
-                case (model: null, fromDate: null, toDate: not null):
+                case (model: null, fromDate: null, toDate: not null, pilot: null):
                     results = await GetFlightsToDate(flightSearch.ToDate.Value, state.Page * state.PageSize, state.PageSize);
                     resultCount = await GetFlightCountToDate(flightSearch.ToDate.Value);
                     break;
-                case (model: not null, fromDate: null, toDate: not null):
+                case (model: not null, fromDate: null, toDate: not null, pilot: null):
                     results = await GetFlightsByModelToDate(flightSearch.Model.Id, flightSearch.ToDate.Value, state.Page * state.PageSize, state.PageSize);
                     resultCount = await GetFlightCountByModelToDate(flightSearch.Model.Id, flightSearch.ToDate.Value);
                     break;
-                case (model: null, fromDate: not null, toDate: not null):
+                case (model: null, fromDate: not null, toDate: not null, pilot: null):
                     results = await GetFlightsByDateRange(flightSearch.FromDate.Value, flightSearch.ToDate.Value, state.Page * state.PageSize, state.PageSize);
                     resultCount = await GetFlightCountByDateRange(flightSearch.FromDate.Value, flightSearch.ToDate.Value);
                     break;
-                case (model: not null, fromDate: not null, toDate: not null):
-                    results = await GetFlightsByModelAndDate(flightSearch.Model.Id, flightSearch.FromDate.Value, flightSearch.ToDate.Value, state.Page * state.PageSize, state.PageSize);
+                case (model: not null, fromDate: not null, toDate: not null, pilot: null):
+                    results = await GetFlightsByModelAndDateRange(flightSearch.Model.Id, flightSearch.FromDate.Value, flightSearch.ToDate.Value, state.Page * state.PageSize, state.PageSize);
                     resultCount = await GetFlightCountByModelAndDateRange(flightSearch.Model.Id, flightSearch.FromDate.Value, flightSearch.ToDate.Value);
+                    break;
+                case (model: null, fromDate: null, toDate: null, pilot: not null):
+                    results = await GetFlightsByPilot(flightSearch.Pilot.Id, state.Page * state.PageSize, state.PageSize);
+                    resultCount = await GetFlightCountByPilot(flightSearch.Pilot.Id);
+                    break;
+                    
+                case (model: not null, fromDate: null, toDate: null, pilot: not null):
+                    results = await GetFlightsByModelAndPilot(flightSearch.Model.Id, flightSearch.Pilot.Id, state.Page * state.PageSize, state.PageSize);
+                    resultCount = await GetFlightCountByModelAndPilot(flightSearch.Model.Id, flightSearch.Pilot.Id);
+                    break;
+                case (model: null, fromDate: not null, toDate: null, pilot: not null):
+                    results = await GetFlightsByPilotFromDate(flightSearch.Pilot.Id, flightSearch.FromDate.Value, state.Page * state.PageSize, state.PageSize);
+                    resultCount = await GetFlightCountByPilotFromDate(flightSearch.Pilot.Id, flightSearch.FromDate.Value);
+                    break;
+                case (model: not null, fromDate: not null, toDate: null, pilot: not null):
+                    results = await GetFlightsByModelAndPilotFromDate(flightSearch.Model.Id, flightSearch.Pilot.Id, flightSearch.FromDate.Value, state.Page * state.PageSize, state.PageSize);
+                    resultCount = await GetFlightCountByModelAndPilotFromDate(flightSearch.Model.Id, flightSearch.Pilot.Id, flightSearch.FromDate.Value);
+                    break;
+                case (model: null, fromDate: null, toDate: not null, pilot: not null):
+                    results = await GetFlightsByPilotToDate(flightSearch.Pilot.Id, flightSearch.ToDate.Value, state.Page * state.PageSize, state.PageSize);
+                    resultCount = await GetFlightCountByPilotToDate(flightSearch.Pilot.Id, flightSearch.ToDate.Value);
+                   break;
+                case (model: not null, fromDate: null, toDate: not null, pilot: not null):
+                    results = await GetFlightsByModelAndPilotToDate(flightSearch.Model.Id, flightSearch.Pilot.Id, flightSearch.ToDate.Value, state.Page * state.PageSize, state.PageSize);
+                    resultCount = await GetFlightCountByModelAndPilotToDate(flightSearch.Model.Id, flightSearch.Pilot.Id, flightSearch.ToDate.Value);
+                    break; break;
+                // Up to here
+                    case (model: null, fromDate: not null, toDate: not null, pilot: not null):
+                    results = await GetFlightsByPilotAndDateRange(flightSearch.Pilot.Id, flightSearch.FromDate.Value, flightSearch.ToDate.Value, state.Page * state.PageSize, state.PageSize);
+                    resultCount = await GetFlightCountByPilotAndDateRange(flightSearch.Pilot.Id, flightSearch.FromDate.Value, flightSearch.ToDate.Value);
+                    break;
+                case (model: not null, fromDate: not null, toDate: not null, pilot: not null):
+                    results = await GetFlightsByModelAndPilotAndDateRange(flightSearch.Model.Id, flightSearch.Pilot.Id, flightSearch.FromDate.Value, flightSearch.ToDate.Value, state.Page * state.PageSize, state.PageSize);
+                    resultCount = await GetFlightCountByModelAndPilotAndDateRange(flightSearch.Model.Id, flightSearch.Pilot.Id, flightSearch.FromDate.Value, flightSearch.ToDate.Value);
                     break;
             }
 
@@ -268,8 +316,6 @@ else
         }
         return new GridData<FlightDto>();
     }
-
-
 
     private async Task<List<FlightDto>> GetFlights(int skip, int take)
     {
@@ -293,6 +339,17 @@ else
     {
         var client = ClientFactory.CreateClient("FlightLogAPI");
         return await client.GetFromJsonAsync<int>($"/api/{accountId}/flights/model/{modelId}/count");
+    }
+
+    private async Task<List<FlightDto>> GetFlightsByPilot(int pilotId, int skip, int take)
+    {
+        var client = ClientFactory.CreateClient("FlightLogAPI");
+        return await client.GetFromJsonAsync<List<FlightDto>>($"/api/{accountId}/flights/pilot/{pilotId}/skip/{skip}/take/{take}");
+    }
+    private async Task<int> GetFlightCountByPilot(int pilotId)
+    {
+        var client = ClientFactory.CreateClient("FlightLogAPI");
+        return await client.GetFromJsonAsync<int>($"/api/{accountId}/flights/pilot/{pilotId}/count");
     }
 
     private async Task<List<FlightDto>> GetFlightsByDateRange(DateTime startDate, DateTime endDate, int skip, int take)
@@ -325,7 +382,7 @@ else
         return await client.GetFromJsonAsync<List<FlightDto>>($"/api/{accountId}/flights/model/{modelId}/from/{startDate.ToString("yyyy-MM-dd")}/to/{endDate.ToString("yyyy-MM-dd")}");
     }
 
-    private async Task<List<FlightDto>> GetFlightsByModelAndDate(int modelId, DateTime startDate, DateTime endDate, int skip, int take)
+    private async Task<List<FlightDto>> GetFlightsByModelAndDateRange(int modelId, DateTime startDate, DateTime endDate, int skip, int take)
     {
         var client = ClientFactory.CreateClient("FlightLogAPI");
         return await client.GetFromJsonAsync<List<FlightDto>>($"/api/{accountId}/flights/model/{modelId}/from/{startDate.ToString("yyyy-MM-dd")}/to/{endDate.ToString("yyyy-MM-dd")}/skip/{skip}/take/{take}");
@@ -336,17 +393,89 @@ else
         var client = ClientFactory.CreateClient("FlightLogAPI");
         return await client.GetFromJsonAsync<int>($"/api/{accountId}/flights/model/{modelId}/from/{startDate.ToString("yyyy-MM-dd")}/to/{endDate.ToString("yyyy-MM-dd")}/count");
     }
+    
+    private async Task<List<FlightDto>> GetFlightsByModelAndPilotAndDateRange(int modelId, int pilotId, DateTime startDate, DateTime endDate, int skip, int take)
+    {
+        var client = ClientFactory.CreateClient("FlightLogAPI");
+        return await client.GetFromJsonAsync<List<FlightDto>>($"/api/{accountId}/flights/model/{modelId}/pilot/{pilotId}/from/{startDate.ToString("yyyy-MM-dd")}/to/{endDate.ToString("yyyy-MM-dd")}/skip/{skip}/take/{take}");
+    }
+
+    private async Task<int> GetFlightCountByModelAndPilotAndDateRange(int modelId, int pilotId, DateTime startDate, DateTime endDate)
+    {
+        var client = ClientFactory.CreateClient("FlightLogAPI");
+        return await client.GetFromJsonAsync<int>($"/api/{accountId}/flights/model/{modelId}/pilot/{pilotId}/from/{startDate.ToString("yyyy-MM-dd")}/to/{endDate.ToString("yyyy-MM-dd")}/count");
+    }
+    
+    private async Task<List<FlightDto>> GetFlightsByPilotAndDateRange(int pilotId, DateTime startDate, DateTime endDate, int skip, int take)
+    {
+        var client = ClientFactory.CreateClient("FlightLogAPI");
+        return await client.GetFromJsonAsync<List<FlightDto>>($"/api/{accountId}/flights/pilot/{pilotId}/from/{startDate.ToString("yyyy-MM-dd")}/to/{endDate.ToString("yyyy-MM-dd")}/skip/{skip}/take/{take}");
+    }
+
+    private async Task<int> GetFlightCountByPilotAndDateRange(int pilotId, DateTime startDate, DateTime endDate)
+    {
+        var client = ClientFactory.CreateClient("FlightLogAPI");
+        return await client.GetFromJsonAsync<int>($"/api/{accountId}/flights/pilot/{pilotId}/from/{startDate.ToString("yyyy-MM-dd")}/to/{endDate.ToString("yyyy-MM-dd")}/count");
+    }
 
     private async Task<List<FlightDto>> GetFlightsByModelFromDate(int modelId, DateTime startDate, int skip, int take)
     {
         var endDate = DateTime.Now.AddDays(1).AddSeconds(-1);
-        return await GetFlightsByModelAndDate(modelId, startDate, endDate, skip, take);
+        return await GetFlightsByModelAndDateRange(modelId, startDate, endDate, skip, take);
     }
 
     private async Task<int> GetFlightCountByModelFromDate(int modelId, DateTime startDate)
     {
         var endDate = DateTime.Now.AddDays(1).AddSeconds(-1);
         return await GetFlightCountByModelAndDateRange(modelId, startDate, endDate);
+    }
+
+    private async Task<List<FlightDto>> GetFlightsByModelAndPilotFromDate(int modelId, int pilotId, DateTime startDate, int skip, int take)
+    {
+        var endDate = DateTime.Now.AddDays(1).AddSeconds(-1);
+        return await GetFlightsByModelAndPilotAndDateRange(modelId, pilotId, startDate, endDate, skip, take);
+    }
+
+    private async Task<int> GetFlightCountByModelAndPilotFromDate(int modelId, int pilotId, DateTime startDate)
+    {
+        var endDate = DateTime.Now.AddDays(1).AddSeconds(-1);
+        return await GetFlightCountByModelAndPilotAndDateRange(modelId, pilotId, startDate, endDate);
+    }
+
+        private async Task<List<FlightDto>> GetFlightsByModelAndPilotToDate(int modelId, int pilotId, DateTime endDate, int skip, int take)
+    {
+        var startDate = DateTime.MinValue;
+        return await GetFlightsByModelAndPilotAndDateRange(modelId, pilotId, startDate, endDate, skip, take);
+    }
+
+    private async Task<int> GetFlightCountByModelAndPilotToDate(int modelId, int pilotId, DateTime endDate)
+    {
+        var startDate = DateTime.MinValue;
+        return await GetFlightCountByModelAndPilotAndDateRange(modelId, pilotId, startDate, endDate);
+    }
+
+    private async Task<List<FlightDto>> GetFlightsByPilotFromDate(int pilotId, DateTime startDate, int skip, int take)
+    {
+        var endDate = DateTime.Now.AddDays(1).AddSeconds(-1);
+        return await GetFlightsByPilotAndDateRange(pilotId, startDate, endDate, skip, take);
+    }
+
+    private async Task<int> GetFlightCountByPilotFromDate(int pilotId, DateTime startDate)
+    {
+        var endDate = DateTime.Now.AddDays(1).AddSeconds(-1);
+        return await GetFlightCountByPilotAndDateRange(pilotId, startDate, endDate);
+    }
+
+    private async Task<List<FlightDto>> GetFlightsByPilotToDate(int pilotId, DateTime endDate, int skip, int take)
+    {
+        var startDate = DateTime.MinValue;
+        return await GetFlightsByPilotAndDateRange(pilotId, startDate, endDate, skip, take);
+    }
+
+    private async Task<int> GetFlightCountByPilotToDate(int pilotId, DateTime endDate)
+    {
+        var startDate = DateTime.MinValue;
+        return await GetFlightCountByPilotAndDateRange(pilotId, startDate, endDate);
     }
 
     private async Task<List<FlightDto>> GetFlightsToDate(DateTime endDate, int skip, int take)
@@ -364,7 +493,7 @@ else
     private async Task<List<FlightDto>> GetFlightsByModelToDate(int modelId, DateTime endDate, int skip, int take)
     {
         var startDate = DateTime.MinValue;
-        return await GetFlightsByModelAndDate(modelId, startDate, endDate, skip, take);
+        return await GetFlightsByModelAndDateRange(modelId, startDate, endDate, skip, take);
     }
 
     private async Task<int> GetFlightCountByModelToDate(int modelId, DateTime endDate)
@@ -372,4 +501,17 @@ else
         var startDate = DateTime.MinValue;
         return await GetFlightCountByModelAndDateRange(modelId, startDate, endDate);
     }
+
+    private async Task<List<FlightDto>> GetFlightsByModelAndPilot(int modelId, int pilotId, int skip, int take)
+    {
+        var client = ClientFactory.CreateClient("FlightLogAPI");
+        return await client.GetFromJsonAsync<List<FlightDto>>($"/api/{accountId}/flights/model/{modelId}/pilot/{pilotId}/skip/{skip}/take/{take}");
+    }
+
+    private async Task<int> GetFlightCountByModelAndPilot(int modelId, int pilotId)
+    {
+        var client = ClientFactory.CreateClient("FlightLogAPI");
+        return await client.GetFromJsonAsync<int>($"/api/{accountId}/flights/model/{modelId}/pilot/{pilotId}/count");
+    }
+
 }

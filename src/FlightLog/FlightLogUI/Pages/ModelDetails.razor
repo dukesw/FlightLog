@@ -1,0 +1,117 @@
+﻿@page "/model-details/{id:int?}"
+
+@attribute [Authorize]
+@inject IHttpClientFactory ClientFactory
+@inject NavigationManager NavigationManager
+
+@* <h3>Model Details</h3> *@
+@if (loading)
+{
+    <MudProgressCircular Color="Color.Primary" Indeterminate="true" />
+}
+else
+{
+    <MudText Typo="Typo.h6">@model.Name</MudText>
+    <MudText Typo="Typo.body2">@model.Notes</MudText>
+    @if (model.Manufacturer != null) 
+    {
+        <MudText Typo="Typo.body2">Manufacturer: @model.Manufacturer</MudText>
+    }
+    <MudText Typo="Typo.body2"> Flights: @model.TotalFlights</MudText>
+    @if (model.PurchasedOn != null)
+    {
+        <MudText Typo="Typo.body2">Purchased On: @model.PurchasedOn.Value.ToString("d MMM yyyy")</MudText>
+    }
+    <MudText Typo="Typo.body2">Last flown: 2 Aug 2026</MudText>
+    <MudText Typo="Typo.subtitle2">Timeline</MudText>
+    <MudTimeline TimelineAlign="TimelineAlign.Start" TimelinePosition="TimelinePosition.Left">
+        <MudTimelineItem Color="Color.Primary" Size="Size.Small" TimelineAlign="TimelineAlign.Start">
+            <ItemContent>
+                <MudPaper Elevation="0" Class="mt-n1">
+                    <MudText Color="Color.Primary" Typo="Typo.body2">2 Sep 2023 - Maiden</MudText>
+                    <MudText Typo="Typo.body2">Details from the maiden flight description</MudText>
+                </MudPaper>
+            </ItemContent>
+        </MudTimelineItem>
+        <MudTimelineItem Color="Color.Error" Size="Size.Small" TimelineAlign="TimelineAlign.Start">
+            <ItemContent>
+                <MudPaper Elevation="0" Class="mt-n1">
+                    <MudText Color="Color.Error" Typo="Typo.body2" GutterBottom="true">23 Oct 2024 - Crash</MudText>
+                    <MudText Typo="Typo.body2">Details from the crash flight description...</MudText>
+                </MudPaper>
+            </ItemContent>
+        </MudTimelineItem>
+        <MudTimelineItem Color="Color.Primary" Size="Size.Small" TimelineAlign="TimelineAlign.Start">
+            <ItemContent>
+                <MudPaper Elevation="0" Class="mt-n1">
+                    <MudText Color="Color.Primary" Typo="Typo.body2">12 Dec 2023 - ReMaiden</MudText>
+                    <MudText Typo="Typo.body2">Details from the re-maiden flight description</MudText>
+                </MudPaper>
+            </ItemContent>
+        </MudTimelineItem>
+    </MudTimeline>
+
+    <MudText Typo="Typo.subtitle2">Flight Summary</MudText>
+    <MudText Typo="Typo.body2">Graph here...</MudText>
+
+}
+
+@code {
+
+
+    private String accountId = "0";
+
+    [SupplyParameterFromForm]
+    private ModelDto model { get; set; } = new();
+    private IList<ModelStatusDto> modelStatuses = new List<ModelStatusDto>();
+    private MudForm form = new();
+
+    //private bool isValid = false;
+
+    [Parameter]
+    public int? Id { get; set; }
+
+    [CascadingParameter]
+    private Task<AuthenticationState> authenticationState { get; set; }
+    public bool loading = false;
+    private int maintenanceLogCount = 0;
+
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            loading = true;
+            model ??= new ModelDto();
+            var user = (await authenticationState).User;
+            accountId = user.FindFirst("https://flightlog.co.nz/claims/account_id").Value;
+
+            model.AccountId = Int32.Parse(accountId);
+
+            var client = ClientFactory.CreateClient("FlightLogAPI");
+
+            modelStatuses = await client.GetFromJsonAsync<List<ModelStatusDto>>($"/api/modelstatuses");
+
+            if (Id.HasValue)
+            {
+                model = await client.GetFromJsonAsync<ModelDto>($"/api/{accountId}/models/{Id.Value}");
+                maintenanceLogCount = await client.GetFromJsonAsync<int>($"/api/{accountId}/maintenancelogs/model/{model.Id}/count");
+                form.IsValid = true;
+            }
+            else
+            {
+                form.IsValid = false;    // Will set IsValid to false on init for a new model
+                maintenanceLogCount = 0;
+            }
+        }
+        catch (AccessTokenNotAvailableException exception)
+        {
+            exception.Redirect();
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+}

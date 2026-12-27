@@ -10,6 +10,7 @@ using DukeSoftware.GuardClauses;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
 
 namespace WebApi.Controllers
 {
@@ -222,6 +223,26 @@ namespace WebApi.Controllers
             }
         }
 
+        [HttpGet("model/{modelId}/skip/{skip}/take/{take}")]
+        [Authorize(Roles = "User, Admin")]
+        public async Task<ActionResult<List<FlightDto>>> GetByModelIdPaged(int accountId, int modelId, int skip, int take)
+        {
+            try
+            {
+                Guard.AgainstAccountNumberMismatch(GetAccountIdClaim(), accountId.ToString(), "userClaim.accountId", "accountId");
+                var flights = await _flightService.GetFlightsByModelPagedAsync(accountId, modelId, skip, take);
+                return Ok(flights);
+            }
+            catch (ArgumentNullException)
+            {
+                return NotFound($"Error finding flights for model {modelId}");
+            }
+            catch (AccountConflictException)
+            {
+                return Forbid();
+            }
+        }
+
         [HttpGet("model/{modelId}/count")]
         [Authorize(Roles = "User, Admin")]
         public async Task<ActionResult<List<FlightDto>>> GetCountByModelId(int accountId, int modelId)
@@ -242,19 +263,79 @@ namespace WebApi.Controllers
             }
         }
 
-        [HttpGet("model/{modelId}/skip/{skip}/take/{take}")]
+        [HttpGet("model/{modelId}/pilot/{pilotId}/skip/{skip}/take/{take}")]
         [Authorize(Roles = "User, Admin")]
-        public async Task<ActionResult<List<FlightDto>>> GetByModelIdPaged(int accountId, int modelId, int skip, int take)
+        public async Task<ActionResult<List<FlightDto>>> GetByModelIdAndPilotIdPaged(int accountId, int modelId, int pilotId, int skip, int take)
         {
             try
             {
                 Guard.AgainstAccountNumberMismatch(GetAccountIdClaim(), accountId.ToString(), "userClaim.accountId", "accountId");
-                var flights = await _flightService.GetFlightsByModelPagedAsync(accountId, modelId, skip, take);
+                var flights = await _flightService.GetFlightsByModelAndPilotPagedAsync(accountId, modelId, pilotId, skip, take);
                 return Ok(flights);
             }
             catch (ArgumentNullException)
             {
-                return NotFound($"Error finding flights for model {modelId}");
+                return NotFound($"Error finding flights for model {modelId} and pilot {pilotId}");
+            }
+            catch (AccountConflictException)
+            {
+                return Forbid();
+            }
+        }
+
+        [HttpGet("model/{modelId}/pilot/{pilotId}/count")]
+        [Authorize(Roles = "User, Admin")]
+        public async Task<ActionResult<List<FlightDto>>> GetCountByModelIdAndPilotId(int accountId, int modelId, int pilotId)
+        {
+            try
+            {
+                Guard.AgainstAccountNumberMismatch(GetAccountIdClaim(), accountId.ToString(), "userClaim.accountId", "accountId");
+                var count = await _flightService.GetFlightCountByModelAndPilotAsync(accountId, modelId, pilotId);
+                return Ok(count);
+            }
+            catch (ArgumentNullException)
+            {
+                return NotFound($"Error finding flight count for model {modelId}");
+            }
+            catch (AccountConflictException)
+            {
+                return Forbid();
+            }
+        }
+
+        [HttpGet("pilot/{pilotId}/skip/{skip}/take/{take}")]
+        [Authorize(Roles = "User, Admin")]
+        public async Task<ActionResult<List<FlightDto>>> GetByPilotIdPaged(int accountId, int pilotId, int skip, int take)
+        {
+            try
+            {
+                Guard.AgainstAccountNumberMismatch(GetAccountIdClaim(), accountId.ToString(), "userClaim.accountId", "accountId");
+                var flights = await _flightService.GetFlightsByPilotPagedAsync(accountId, pilotId, skip, take);
+                return Ok(flights);
+            }
+            catch (ArgumentNullException)
+            {
+                return NotFound($"Error finding flights for pilot {pilotId}");
+            }
+            catch (AccountConflictException)
+            {
+                return Forbid();
+            }
+        }
+
+        [HttpGet("pilot/{pilotId}/count")]
+        [Authorize(Roles = "User, Admin")]
+        public async Task<ActionResult<List<FlightDto>>> GetCountByPilotId(int accountId, int pilotId)
+        {
+            try
+            {
+                Guard.AgainstAccountNumberMismatch(GetAccountIdClaim(), accountId.ToString(), "userClaim.accountId", "accountId");
+                var count = await _flightService.GetFlightCountByPilotAsync(accountId, pilotId);
+                return Ok(count);
+            }
+            catch (ArgumentNullException)
+            {
+                return NotFound($"Error finding flight count for pilot {pilotId}");
             }
             catch (AccountConflictException)
             {
@@ -303,6 +384,26 @@ namespace WebApi.Controllers
             }
         }
 
+        [HttpGet("model/{modelId}/pilot/{pilotId}/from/{fromDate}/to/{toDate}/count")]
+        [Authorize(Roles = "User, Admin")]
+        public async Task<ActionResult<List<FlightDto>>> GetCountByModelIdAndPilotIdAndDateRange(int accountId, DateTime fromDate, DateTime toDate, int modelId, int pilotId)
+        {
+            try
+            {
+                Guard.AgainstAccountNumberMismatch(GetAccountIdClaim(), accountId.ToString(), "userClaim.accountId", "accountId");
+                var count = await _flightService.GetFlightCountByDateRangeAndModelAndPilotAsync(accountId, fromDate, toDate, modelId, pilotId);
+                return Ok(count);
+            }
+            catch (ArgumentNullException)
+            {
+                return NotFound($"Error finding flights for model {modelId} and pilot {pilotId} between {fromDate} and {toDate}");
+            }
+            catch (AccountConflictException)
+            {
+                return Forbid();
+            }
+        }
+
         [HttpGet("model/{modelId}/from/{fromDate}/to/{toDate}/skip/{skip}/take/{take}")]
         [Authorize(Roles = "User, Admin")]
         public async Task<ActionResult<List<FlightDto>>> GetByModelIdAndDateRangePaged(int accountId, DateTime fromDate, DateTime toDate, int modelId, int skip, int take)
@@ -316,6 +417,86 @@ namespace WebApi.Controllers
             catch (ArgumentNullException)
             {
                 return NotFound($"Error finding flights for model {modelId}");
+            }
+            catch (AccountConflictException)
+            {
+                return Forbid();
+            }
+        }
+
+        [HttpGet("model/{modelId}/pilot/{pilotId}/from/{fromDate}/to/{toDate}/skip/{skip}/take/{take}")]
+        [Authorize(Roles = "User, Admin")]
+        public async Task<ActionResult<List<FlightDto>>> GetByModelIdAndPilotIdAndDateRangePaged(int accountId, DateTime fromDate, DateTime toDate, int modelId, int pilotId, int skip, int take)
+        {
+            try
+            {
+                Guard.AgainstAccountNumberMismatch(GetAccountIdClaim(), accountId.ToString(), "userClaim.accountId", "accountId");
+                var flights = await _flightService.GetFlightsByDateRangeAndModelAndPilotPagedAsync(accountId, fromDate, toDate, modelId, pilotId, skip, take);
+                return Ok(flights);
+            }
+            catch (ArgumentNullException)
+            {
+                return NotFound($"Error finding flights for model {modelId} and pilot {pilotId} between {fromDate} and {toDate}");
+            }
+            catch (AccountConflictException)
+            {
+                return Forbid();
+            }
+        }
+
+        [HttpGet("pilot/{pilotId}/from/{fromDate}/to/{toDate}")]
+        [Authorize(Roles = "User, Admin")]
+        public async Task<ActionResult<List<FlightDto>>> GetByPilotIdAndDateRange(int accountId, DateTime fromDate, DateTime toDate, int pilotId)
+        {
+            try
+            {
+                Guard.AgainstAccountNumberMismatch(GetAccountIdClaim(), accountId.ToString(), "userClaim.accountId", "accountId");
+                var flights = await _flightService.GetFlightsByDateRangeAndPilotAsync(accountId, fromDate, toDate, pilotId);
+                return Ok(flights);
+            }
+            catch (ArgumentNullException)
+            {
+                return NotFound($"Error finding flights for pilot {pilotId} between {fromDate} and {toDate}");
+            }
+            catch (AccountConflictException)
+            {
+                return Forbid();
+            }
+        }
+
+        [HttpGet("pilot/{pilotId}/from/{fromDate}/to/{toDate}/count")]
+        [Authorize(Roles = "User, Admin")]
+        public async Task<ActionResult<List<FlightDto>>> GetCountByPilotIdAndDateRange(int accountId, DateTime fromDate, DateTime toDate, int pilotId)
+        {
+            try
+            {
+                Guard.AgainstAccountNumberMismatch(GetAccountIdClaim(), accountId.ToString(), "userClaim.accountId", "accountId");
+                var count = await _flightService.GetFlightCountByDateRangeAndPilotAsync(accountId, fromDate, toDate, pilotId);
+                return Ok(count);
+            }
+            catch (ArgumentNullException)
+            {
+                return NotFound($"Error finding flights for pilot {pilotId} between {fromDate} and {toDate}");
+            }
+            catch (AccountConflictException)
+            {
+                return Forbid();
+            }
+        }
+
+        [HttpGet("pilot/{pilotId}/from/{fromDate}/to/{toDate}/skip/{skip}/take/{take}")]
+        [Authorize(Roles = "User, Admin")]
+        public async Task<ActionResult<List<FlightDto>>> GetByPilotIdAndDateRangePaged(int accountId, DateTime fromDate, DateTime toDate, int pilotId, int skip, int take)
+        {
+            try
+            {
+                Guard.AgainstAccountNumberMismatch(GetAccountIdClaim(), accountId.ToString(), "userClaim.accountId", "accountId");
+                var flights = await _flightService.GetFlightsByDateRangeAndPilotPagedAsync(accountId, fromDate, toDate, pilotId, skip, take);
+                return Ok(flights);
+            }
+            catch (ArgumentNullException)
+            {
+                return NotFound($"Error finding flights for pilot {pilotId} between {fromDate} and {toDate}");
             }
             catch (AccountConflictException)
             {

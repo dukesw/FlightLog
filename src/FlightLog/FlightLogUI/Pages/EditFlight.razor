@@ -6,11 +6,11 @@
 
 @if (Id == null)
 {
-    <h3>Add Flight</h3>
+    <MudText Typo="Typo.h6">Add Flight</MudText>
 }
 else
 {
-    <h3>Edit Flight</h3>
+    <MudText Typo="Typo.h6">Edit Flight</MudText>
 }
 
 @if (loading)
@@ -115,6 +115,7 @@ else
             if (Id.HasValue)
             {
                 flight = await client.GetFromJsonAsync<FlightDto>($"/api/{accountId}/flights/{Id.Value}");
+                isValid = true;
             }
         }
         catch (AccessTokenNotAvailableException exception)

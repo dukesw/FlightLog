@@ -1,12 +1,12 @@
 meta {
-  name: Add Pilot
+  name: Get Active Pilots
   type: http
-  seq: 9
+  seq: 3
 }
 
-post {
-  url: {{hostandport}}/api/1/pilots/
-  body: json
+get {
+  url: {{hostandport}}/api/1/pilots
+  body: none
   auth: oauth2
 }
 
@@ -27,14 +27,4 @@ auth:oauth2 {
   token_header_prefix: Bearer
   auto_fetch_token: true
   auto_refresh_token: false
-}
-
-body:json {
-  {
-      "Name": "Scott",
-      "AccountId": 1,
-      "SortOrder": 1,
-      "IsActive": true,
-      "IsStudent": true
-  }
 }
