@@ -1,12 +1,18 @@
 ﻿@using Microsoft.AspNetCore.Components.WebAssembly.Authentication
 @inject NavigationManager Navigation
-@inject SignOutSessionStateManager SignOutManager
 
 <AuthorizeView>
     <Authorized>
         @context.User.Identity?.Name
-        [@context.User.FindFirst("https://flightlog.co.nz/claims/account_id")?.Value]
-        <a href="#" @onclick="BeginLogOut">Log Out</a>
+
+        <MudMenu Icon="@Icons.Material.Filled.MoreVert"
+                 AriaLabel="User menu"
+                 AnchorOrigin="Origin.BottomRight"
+                 TransformOrigin="Origin.TopRight">
+            <MudMenuItem Label="Profile" />
+            <MudMenuItem Label="Logout" OnClick="BeginLogOut" />
+        </MudMenu>
+
 
     </Authorized>
     <NotAuthorized>
@@ -17,7 +23,6 @@
 @code {
     public async Task BeginLogOut()
     {
-        await SignOutManager.SetSignOutState();
         Navigation.NavigateToLogout("authentication/logout");
     }
 }
